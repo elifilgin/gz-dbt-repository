@@ -1,4 +1,5 @@
 version: 2
+
 sources:
   - name: raw
     schema: gz_raw_data
@@ -8,9 +9,9 @@ sources:
         identifier: raw_gz_sales
         description: "sipariş bazında ürün satışları"
         config:
-         loaded_at_field: "CAST(date_date AS TIMESTAMP)"
-         freshness:
-          warn_after: {count: 90, period: day}
+          loaded_at_field: "CAST(date_date AS TIMESTAMP)"
+          freshness:
+            warn_after: {count: 90, period: day}
         columns:
           - name: date_date
             description: "Satış tarihi"
@@ -24,8 +25,8 @@ sources:
             description: "satılan adet"
         tests:
           - unique:
-               column_name: "(orders_id || '-' || pdt_id)"
-          
+              column_name: "(orders_id || '-' || pdt_id)"
+
       - name: product
         identifier: raw_gz_product
         description: "ürün idsi ve ürün maliyeti"
@@ -34,9 +35,10 @@ sources:
             description: "Ürün numarası , primary key"
             tests:
               - unique
-              - not_null  
+              - not_null
           - name: purchase_price
             description: "Ürün maliyeti"
+
       - name: ship
         identifier: raw_gz_ship
         description: "sipariş bazında lojistik maliyetler"
@@ -52,4 +54,129 @@ sources:
             description: "Lojistik maliyet"
           - name: ship_cost
             description: "kargo maliyeti"
-     
+
+      - name: adwords
+        identifier: raw_gz_adwords
+        description: "adwords reklam verileri"
+        columns:
+          - name: date_date
+            description: "tarih"
+            tests:
+              - not_null
+          - name: paid_source
+            description: "reklam kaynağı"
+          - name: campaign_key
+            description: "kampanya anahtarı"
+            tests:
+              - not_null
+          - name: camPGN_name
+            description: "kampanya adı"
+          - name: ads_cost
+            description: "reklam maliyeti"
+          - name: impression
+            description: "gösterim sayısı"
+          - name: click
+            description: "tıklama sayısı"
+        tests:
+          - unique:
+              column_name: "(date_date || '-' || campaign_key)"
+
+      - name: bing
+        identifier: raw_gz_bing
+        description: "bing reklam verisi"
+        columns:
+          - name: date_date
+            tests:
+              - not_null
+          - name: paid_source
+          - name: campaign_key
+            tests:
+              - not_null
+          - name: camPGN_name
+          - name: ads_cost
+          - name: impression
+          - name: click
+        tests:
+          - unique:
+              column_name: "(date_date || '-' || campaign_key)"
+
+      - name: criteo
+        identifier: raw_gz_criteo
+        columns:
+          - name: date_date
+            tests:
+              - not_null
+          - name: paid_source
+          - name: campaign_key
+            tests:
+              - not_null
+          - name: camPGN_name
+          - name: ads_cost
+          - name: impression
+          - name: click
+        tests:
+          - unique:
+              column_name: "(date_date || '-' || campaign_key)"
+
+      - name: facebook
+        identifier: raw_gz_facebook
+        columns:
+          - name: date_date
+            tests:
+              - not_null
+          - name: paid_source
+          - name: campaign_key
+            tests:
+              - not_null
+          - name: camPGN_name
+          - name: ads_cost
+          - name: impression
+          - name: click
+        tests:
+          - unique:
+              column_name: "(date_date || '-' || campaign_key)"
+
+models:
+  - name: int_campaigns_day
+    description: "Dört reklam platformunun (adwords, bing, criteo, facebook) verilerini günlük bazda toplayan ara model. Her gün için toplam reklam maliyeti, gösterim ve tıklama sayısını içerir."
+    columns:
+      - name: date_date
+        description: "Reklam verisinin tarihi (primary key, günde bir satır)"
+        tests:
+          - unique
+          - not_null
+      - name: ads_cost
+        description: "O günün toplam reklam maliyeti"
+        tests:
+          - not_null
+      - name: ads_impression
+        description: "O günün toplam reklam gösterim sayısı"
+        tests:
+          - not_null
+      - name: ads_click
+        description: "O günün toplam reklam tıklama sayısı"
+        tests:
+          - not_null
+
+  - name: finance_campaigns_day
+    description: "finance_days ve campaigns tablolarının join hali"
+    columns:
+      - name: date_date
+        tests:
+          - not_null
+      - name: ads_margin
+        description: "toplam reklam marjı"
+      - name: average_basket
+        description: "ortalama sepet tutarı"
+      - name: operational_margin
+        description: "operasyonel marjin"
+      - name: ads_cost
+      - name: ads_impression
+      - name: ads_click
+      - name: quantity
+      - name: revenue
+      - name: purchase_cost
+      - name: margin
+      - name: shipping_fee
+      - name: log_cost
+      - name: ship_cost
